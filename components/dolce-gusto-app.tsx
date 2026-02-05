@@ -306,7 +306,7 @@ export function DolceGustoApp({ user }: DolceGustoAppProps) {
                 <AlertTitle>Mensaje para vos 💌</AlertTitle>
                 <AlertDescription className="flex items-start justify-between gap-4">
                   <span>
-                    Buen dia chemical mailu!!!! espero que estes arrancando tu dia con un cafe bien fuerte y dejando una reseña sino, hay tabla wacho q tengas lindo dia
+                    Buen dia chemical mailu!!!! espero que hayas tomado el camino de probar primero el mocha y lo reseñes positvamente 💋 !!
                   </span>
                   <Button
                     variant="ghost"

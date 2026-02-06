@@ -9,6 +9,7 @@ import { FilterTabs } from "./filter-tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Coffee, Search, Sun, Moon, LogOut, Shield } from "lucide-react";
 import type { Capsule, ListItem, Review, CapsuleWithStatus, Profile } from "@/lib/types";
@@ -19,7 +20,6 @@ interface DolceGustoAppProps {
 }
 
 const ADMIN_EMAIL = "franco.pagano66@gmail.com";
-const SPECIAL_USER_EMAIL = "pressia97@gmail.com";
 
 export function DolceGustoApp({ user }: DolceGustoAppProps) {
   const [capsules, setCapsules] = useState<Capsule[]>([]);
@@ -33,12 +33,14 @@ export function DolceGustoApp({ user }: DolceGustoAppProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showPersonalMessage, setShowPersonalMessage] = useState(true);
+  const [personalMessage, setPersonalMessage] = useState<string | null>(null);
+  const [managedPersonalMessage, setManagedPersonalMessage] = useState<string>("");
+  const [isSavingManagedMessage, setIsSavingManagedMessage] = useState(false);
 
   const { theme, setTheme } = useTheme();
   const supabase = createClient();
 
   const isAdmin = user.email === ADMIN_EMAIL;
-  const hasPersonalMessage = user.email === SPECIAL_USER_EMAIL;
 
   useEffect(() => {
     setMounted(true);
@@ -58,6 +60,16 @@ export function DolceGustoApp({ user }: DolceGustoAppProps) {
 
     if (capsulesRes.data) setCapsules(capsulesRes.data);
     if (listItemsRes.data) setListItems(listItemsRes.data);
+
+    // Mensaje personalizado: traer del perfil del usuario logueado
+    const myProfile = profilesRes.data?.find((p: Profile) => p.id === user.id);
+    setPersonalMessage(myProfile?.personal_message ?? null);
+
+    // Si es admin, también cargar el mensaje gestionado para la usuaria especial
+    if (isAdmin) {
+      const managedProfile = profilesRes.data?.find((p: Profile) => p.email === "pressia97@gmail.com");
+      setManagedPersonalMessage(managedProfile?.personal_message ?? "");
+    }
 
     // Combinar reviews con profiles manualmente
     if (reviewsRes.data) {
@@ -299,15 +311,13 @@ export function DolceGustoApp({ user }: DolceGustoAppProps) {
             </div>
           </div>
 
-          {/* Mensaje personalizado para usuaria especial */}
-          {hasPersonalMessage && showPersonalMessage && (
+          {/* Mensaje personalizado: viene de la DB (perfil del usuario) */}
+          {personalMessage && showPersonalMessage && (
             <div className="mb-3">
               <Alert>
                 <AlertTitle>Mensaje para vos 💌</AlertTitle>
                 <AlertDescription className="flex items-start justify-between gap-4">
-                  <span>
-                    Buen dia chemical mailu!!!! espero que hayas tomado el camino de probar primero el mocha y lo reseñes positvamente 💋 !!
-                  </span>
+                  <span className="whitespace-pre-wrap">{personalMessage}</span>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -318,6 +328,42 @@ export function DolceGustoApp({ user }: DolceGustoAppProps) {
                   </Button>
                 </AlertDescription>
               </Alert>
+            </div>
+          )}
+
+          {/* Editor de mensaje personalizado (solo admin) */}
+          {isAdmin && (
+            <div className="mb-4 border rounded-lg p-3 bg-card/60">
+              <p className="text-xs font-semibold text-muted-foreground mb-2">
+                Mensaje personalizado para <span className="font-mono">pressia97@gmail.com</span>
+              </p>
+              <Textarea
+                value={managedPersonalMessage}
+                onChange={(e) => setManagedPersonalMessage(e.target.value)}
+                placeholder="Escribí acá el mensaje que ella va a ver arriba del listado de cápsulas..."
+                rows={3}
+                className="mb-2 text-sm"
+              />
+              <Button
+                size="sm"
+                onClick={async () => {
+                  setIsSavingManagedMessage(true);
+                  const { error } = await supabase
+                    .from("profiles")
+                    .update({ personal_message: managedPersonalMessage })
+                    .eq("email", "pressia97@gmail.com");
+                  setIsSavingManagedMessage(false);
+
+                  // Si hubiera algún error, por ahora solo lo logueamos en consola
+                  if (error) {
+                    console.error("Error actualizando mensaje personalizado", error);
+                    return;
+                  }
+                }}
+                disabled={isSavingManagedMessage}
+              >
+                {isSavingManagedMessage ? "Guardando..." : "Guardar mensaje"}
+              </Button>
             </div>
           )}
 

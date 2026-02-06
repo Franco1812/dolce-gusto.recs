@@ -21,6 +21,7 @@ export interface Profile {
   id: string;
   name: string | null;
   email: string | null;
+  personal_message?: string | null;
 }
 
 export interface Review {
